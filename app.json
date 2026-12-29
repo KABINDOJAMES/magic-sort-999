@@ -1,24 +1,56 @@
 {
   "expo": {
-    "name": "magic-sort-999",
-    "slug": "magic-sort-999",
-    "version": "1.0.0",
+    "name": "Magic Sort 2027",
+    "slug": "magic-sort",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.anotech.magicsort",
+      "versionCode": 4,
+      "permissions": [
+        "VIBRATE",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-audio",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#061423",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
+      ],
+      "expo-font",
+      "expo-asset"
+    ],
+    "owner": "jameskalu",
+    "extra": {
+      "eas": {
+        "projectId": "8ae659cd-f4e4-4ff8-b26d-9c37fc79b3e6"
+      }
     }
   }
 }
