@@ -38,7 +38,9 @@ import SettingsScreen from './src/components/SettingsScreen';
 const STORAGE_KEY = '@magic_sort_999_state_v4';
 const FALLBACK_PACKAGE = 'com.anotech.magicsort999';
 const MAX_LEVEL = 999;
-const CAPACITY = 4;
+const DEFAULT_CAPACITY = 4;
+const MIN_CAPACITY = 3;
+const MAX_CAPACITY = 8;
 const MAX_EXTRA_VESSELS = 2;
 const DISSOLVE_DURATION_MS = 560;
 const WIN_CELEBRATION_MS = 1600;
@@ -77,16 +79,19 @@ const DEFAULT_STATS = {
   totalPours: 0,
 };
 
-// Rate prompt schedule:
-// Stage 0 -> 30 games played OR 2 days after install
-// Dismissing stage 0 -> 2 weeks later (14d)
-// Dismissing stage 1 -> 1 month later (30d)
-// Dismissing stage 2 -> 2 months later (60d)
-// Dismissing stage 3 -> 3 months later (90d), then 4th, 5th, etc.
 function getNextRateDelayMs(nextStage) {
   if (nextStage === 1) return 14 * DAY_MS;
   if (nextStage === 2) return 30 * DAY_MS;
   return (nextStage - 1) * 30 * DAY_MS;
+}
+
+// Keep tall 7–8 slot boards readable by capping simultaneous filled vessels on screen
+function maxFilledForCapacity(capacity) {
+  if (capacity <= 4) return 27;
+  if (capacity === 5) return 24;
+  if (capacity === 6) return 21;
+  if (capacity === 7) return 18;
+  return 16;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -105,26 +110,45 @@ function mulberry32(seed) {
 
 function getVesselCountForState(levelNum) {
   if (levelNum === 1) {
-    return { filled: 2, empty: 2, shape: 'bottle', mode: 'water' };
+    return { filled: 2, empty: 2, shape: 'bottle', mode: 'water', capacity: 4 };
   }
   if (levelNum === MAX_LEVEL) {
-    return { filled: 27, empty: 3, shape: 'chalice', mode: 'water' };
+    return { filled: 16, empty: 3, shape: 'chalice', mode: 'water', capacity: 8 };
   }
   const curated = {
-    2: { filled: 3, empty: 2, shape: 'bottle', mode: 'water' },
-    3: { filled: 4, empty: 2, shape: 'bottle', mode: 'water' },
-    4: { filled: 5, empty: 2, shape: 'tube', mode: 'ball' },
-    5: { filled: 6, empty: 2, shape: 'basket', mode: 'water' },
-    6: { filled: 7, empty: 2, shape: 'flask', mode: 'ball' },
-    7: { filled: 9, empty: 2, shape: 'bottle', mode: 'water' },
-    8: { filled: 10, empty: 2, shape: 'chalice', mode: 'water' },
-    9: { filled: 12, empty: 2, shape: 'trough', mode: 'ball' },
-    10: { filled: 15, empty: 2, shape: 'bottle', mode: 'water' },
+    2: { filled: 3, empty: 2, shape: 'bottle', mode: 'water', capacity: 4 },
+    3: { filled: 4, empty: 2, shape: 'bottle', mode: 'water', capacity: 4 },
+    4: { filled: 5, empty: 2, shape: 'tube', mode: 'ball', capacity: 4 },
+    5: { filled: 6, empty: 2, shape: 'basket', mode: 'water', capacity: 5 },
+    6: { filled: 7, empty: 2, shape: 'flask', mode: 'ball', capacity: 4 },
+    7: { filled: 9, empty: 2, shape: 'bottle', mode: 'water', capacity: 3 },
+    8: { filled: 10, empty: 2, shape: 'chalice', mode: 'water', capacity: 5 },
+    9: { filled: 12, empty: 2, shape: 'trough', mode: 'ball', capacity: 6 },
+    10: { filled: 15, empty: 2, shape: 'bottle', mode: 'water', capacity: 4 },
   };
   if (curated[levelNum]) return curated[levelNum];
 
+  const capRng = mulberry32(levelNum * 1301 + 49999);
   const cyclePos = (levelNum - 11) % 10;
   const tier = Math.min(1, (levelNum - 11) / 350);
+
+  let capacity;
+  if (cyclePos === 9) {
+    capacity = capRng() > 0.45 ? 7 : 8;
+  } else if (cyclePos === 4) {
+    capacity = 5 + Math.floor(capRng() * 3); // 5..7
+  } else {
+    const r = capRng();
+    if (levelNum < 60) {
+      capacity = r < 0.2 ? 3 : r < 0.6 ? 4 : r < 0.88 ? 5 : 6;
+    } else if (levelNum < 200) {
+      capacity = r < 0.14 ? 3 : r < 0.36 ? 4 : r < 0.62 ? 5 : r < 0.82 ? 6 : r < 0.94 ? 7 : 8;
+    } else {
+      capacity = r < 0.1 ? 3 : r < 0.24 ? 4 : r < 0.44 ? 5 : r < 0.66 ? 6 : r < 0.84 ? 7 : 8;
+    }
+  }
+  capacity = Math.max(MIN_CAPACITY, Math.min(MAX_CAPACITY, capacity));
+
   let filled;
   if (cyclePos === 9) {
     filled = Math.round(18 + tier * 9);
@@ -136,14 +160,15 @@ function getVesselCountForState(levelNum) {
     filled = Math.round(8 + cyclePos * 1.15 + tier * 8);
   }
 
-  filled = Math.max(5, Math.min(27, filled));
-  const empty = filled >= 17 ? 3 : 2;
+  filled = Math.max(5, Math.min(maxFilledForCapacity(capacity), filled));
+  const empty = filled >= 17 || (capacity >= 7 && filled >= 9) ? 3 : 2;
   const shape = SHAPES[(levelNum + Math.floor(levelNum / 7)) % SHAPES.length];
   const mode = levelNum % 4 === 0 || levelNum % 9 === 0 ? 'ball' : 'water';
-  return { filled, empty, shape, mode };
+
+  return { filled, empty, shape, mode, capacity };
 }
 
-function getMoveCount(src, dst, capacity = CAPACITY) {
+function getMoveCount(src, dst, capacity = DEFAULT_CAPACITY) {
   if (!src || !dst || src.items.length === 0 || dst.items.length >= capacity) {
     return 0;
   }
@@ -158,20 +183,20 @@ function getMoveCount(src, dst, capacity = CAPACITY) {
   return Math.min(run, capacity - dst.items.length);
 }
 
-function isVesselComplete(vessel, capacity = CAPACITY) {
+function isVesselComplete(vessel, capacity = DEFAULT_CAPACITY) {
   return (
     vessel.items.length === capacity &&
     vessel.items.every((c) => c === vessel.items[0])
   );
 }
 
-function isBoardSolved(vessels, capacity = CAPACITY) {
+function isBoardSolved(vessels, capacity = DEFAULT_CAPACITY) {
   return vessels.every(
     (v) => v.items.length === 0 || isVesselComplete(v, capacity)
   );
 }
 
-function hasAnyValidMove(vessels, capacity = CAPACITY) {
+function hasAnyValidMove(vessels, capacity = DEFAULT_CAPACITY) {
   for (let i = 0; i < vessels.length; i++) {
     const src = vessels[i];
     if (src.items.length === 0) continue;
@@ -199,7 +224,7 @@ function buildLevel(levelNum, challengeSeed = null) {
       levelNum: 1,
       mode: 'water',
       shape: 'bottle',
-      capacity: CAPACITY,
+      capacity: DEFAULT_CAPACITY,
       isTutorial: true,
       isChallenge: false,
       vessels: [
@@ -217,16 +242,25 @@ function buildLevel(levelNum, challengeSeed = null) {
     : levelNum * 7919 + 104729;
   const rng = mulberry32(effectiveSeed);
 
-  const spec = isChallenge
-    ? {
-        filled: 8 + Math.floor(rng() * 14),
-        empty: rng() > 0.55 ? 3 : 2,
-        shape: SHAPES[Math.floor(rng() * SHAPES.length)],
-        mode: rng() > 0.32 ? 'water' : 'ball',
-      }
-    : getVesselCountForState(levelNum);
+  let spec;
+  if (isChallenge) {
+    const cap = MIN_CAPACITY + Math.floor(rng() * (MAX_CAPACITY - MIN_CAPACITY + 1)); // 3..8
+    const maxF = maxFilledForCapacity(cap);
+    const minF = Math.min(5, maxF);
+    const filled = minF + Math.floor(rng() * Math.max(1, maxF - minF + 1));
+    const empty = filled >= 14 || (cap >= 7 && filled >= 9) ? 3 : 2;
+    spec = {
+      filled,
+      empty,
+      capacity: cap,
+      shape: SHAPES[Math.floor(rng() * SHAPES.length)],
+      mode: rng() > 0.32 ? 'water' : 'ball',
+    };
+  } else {
+    spec = getVesselCountForState(levelNum);
+  }
 
-  const { filled, empty, shape, mode } = spec;
+  const { filled, empty, shape, mode, capacity } = spec;
 
   const paletteCopy = [...COLOR_PALETTE];
   for (let i = paletteCopy.length - 1; i > 0; i--) {
@@ -238,7 +272,7 @@ function buildLevel(levelNum, challengeSeed = null) {
   const slots = [];
   for (let i = 0; i < filled; i++) {
     const color = chosenColors[i % chosenColors.length];
-    for (let u = 0; u < CAPACITY; u++) {
+    for (let u = 0; u < capacity; u++) {
       slots.push(color);
     }
   }
@@ -252,11 +286,11 @@ function buildLevel(levelNum, challengeSeed = null) {
     }
 
     for (let v = 0; v < filled; v++) {
-      const start = v * CAPACITY;
-      const slice = arr.slice(start, start + CAPACITY);
+      const start = v * capacity;
+      const slice = arr.slice(start, start + capacity);
       if (slice.every((c) => c === slice[0])) {
         const swapVessel = (v + 1) % filled;
-        const swapIdx = swapVessel * CAPACITY + Math.floor(rng() * CAPACITY);
+        const swapIdx = swapVessel * capacity + Math.floor(rng() * capacity);
         if (arr[swapIdx] !== arr[start]) {
           [arr[start], arr[swapIdx]] = [arr[swapIdx], arr[start]];
         }
@@ -268,14 +302,14 @@ function buildLevel(levelNum, challengeSeed = null) {
       vessels.push({
         id: `v-${v}`,
         shape,
-        items: arr.slice(v * CAPACITY, (v + 1) * CAPACITY),
+        items: arr.slice(v * capacity, (v + 1) * capacity),
       });
     }
     for (let e = 0; e < empty; e++) {
       vessels.push({ id: `v-${filled + e}`, shape, items: [] });
     }
 
-    if (!isBoardSolved(vessels, CAPACITY) && hasAnyValidMove(vessels, CAPACITY)) {
+    if (!isBoardSolved(vessels, capacity) && hasAnyValidMove(vessels, capacity)) {
       break;
     }
   }
@@ -284,7 +318,7 @@ function buildLevel(levelNum, challengeSeed = null) {
     levelNum,
     mode,
     shape,
-    capacity: CAPACITY,
+    capacity,
     isTutorial: false,
     isChallenge,
     vessels,
@@ -691,7 +725,6 @@ function GrandFinaleModal({
         {renderFirework(fw2, '80%', '22%', '#22D3EE')}
 
         <View style={styles.finaleCard}>
-          {/* Rotating starburst ring behind trophy */}
           <Animated.View
             pointerEvents="none"
             style={[
@@ -717,7 +750,7 @@ function GrandFinaleModal({
             WHOORAY!
           </Animated.Text>
           <Text style={styles.finaleSub}>
-            You finished all 999 levels of Magic Sort 999!
+            You finished all 999 levels of Magic Sort 2027!
           </Text>
 
           <View style={styles.finaleStatRow}>
@@ -768,7 +801,6 @@ export default function App() {
   const [coins, setCoins] = useState(50);
   const [stats, setStats] = useState(DEFAULT_STATS);
 
-  // Rate Us prompt persistence
   const [installTimestamp, setInstallTimestamp] = useState(Date.now());
   const [ratePromptStage, setRatePromptStage] = useState(0);
   const [nextRatePromptAt, setNextRatePromptAt] = useState(0);
@@ -784,7 +816,7 @@ export default function App() {
   const [clearedCount, setClearedCount] = useState(0);
   const [levelMode, setLevelMode] = useState('water');
   const [levelShape, setLevelShape] = useState('bottle');
-  const [capacity, setCapacity] = useState(CAPACITY);
+  const [capacity, setCapacity] = useState(DEFAULT_CAPACITY);
   const [isTutorial, setIsTutorial] = useState(false);
 
   const [history, setHistory] = useState([]);
@@ -862,7 +894,6 @@ export default function App() {
     [loadLevel]
   );
 
-  // Hydrate saved state on mount
   useEffect(() => {
     soundManager.init();
     let mounted = true;
@@ -924,7 +955,6 @@ export default function App() {
     };
   }, [loadLevel, persistState]);
 
-  // Evaluate Rate Us schedule whenever player is calmly on Home screen
   useEffect(() => {
     if (!hydrated || hasRated || screen !== 'home' || showFinaleModal || showRateModal) {
       return;
@@ -957,7 +987,6 @@ export default function App() {
     stats.totalWins,
   ]);
 
-  // Tutorial bouncing hand animation
   useEffect(() => {
     if (!isTutorial || screen !== 'game' || winBanner) return;
     const loop = Animated.loop(
@@ -980,7 +1009,6 @@ export default function App() {
     return () => loop.stop();
   }, [isTutorial, screen, winBanner, handBounce]);
 
-  // Auto-restart countdown on deadlock / failure
   useEffect(() => {
     if (!showFailModal || screen !== 'game') return;
     if (failCountdown <= 0) {
@@ -1052,7 +1080,6 @@ export default function App() {
           ? completedLevels
           : [...completedLevels, currentLevel];
 
-      // Strictly advance sequential frontier only when clearing the frontier level
       const nextHighest =
         !isChallengeMode && currentLevel === highestLevel
           ? Math.min(MAX_LEVEL, highestLevel + 1)
@@ -1079,7 +1106,6 @@ export default function App() {
         stats: nextStats,
       });
 
-      // Classic WHOORAY Grand Finale modal when finishing Level 999
       if (completedAll999) {
         setShowFinaleModal(true);
         return;
@@ -1240,6 +1266,7 @@ export default function App() {
   const handleAddVessel = () => {
     if (activePour || dissolvingId || winBanner || extraAdded >= MAX_EXTRA_VESSELS) return;
     setHistory((prev) => [...prev, { vessels: cloneVessels(vessels), clearedCount }]);
+    // Added buffer vessel inherits the level's exact uniform shape & capacity
     setVessels((prev) => [
       ...prev,
       { id: `extra-${Date.now()}-${extraAdded}`, shape: levelShape, items: [] },
@@ -1333,7 +1360,6 @@ export default function App() {
     });
   };
 
-  // Rate Us modal actions
   const handleRateNow = async () => {
     setShowRateModal(false);
     setHasRated(true);
@@ -1424,6 +1450,7 @@ export default function App() {
           coins={coins}
           nextMode={nextPreviewSpec.mode}
           nextVesselCount={nextPreviewSpec.filled + nextPreviewSpec.empty}
+          nextCapacity={nextPreviewSpec.capacity}
           soundEnabled={soundEnabled}
           stats={stats}
           onStartLevel={handleStartFromHome}
@@ -1456,7 +1483,7 @@ export default function App() {
                 {isChallengeMode ? 'CHALLENGE' : `LEVEL ${currentLevel}`}
               </Text>
               <Text style={styles.levelSub}>
-                {levelMode === 'ball' ? '● BALLS' : '💧 WATER'} · {clearedCount}/{initialFilledCount}
+                {levelMode === 'ball' ? '● BALLS' : '💧 WATER'} · {capacity}× · {clearedCount}/{initialFilledCount}
               </Text>
             </View>
 

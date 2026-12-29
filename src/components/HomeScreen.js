@@ -21,7 +21,6 @@ import Svg, {
   Ellipse,
   G,
   LinearGradient,
-  Path,
   RadialGradient,
   Rect,
   Stop,
@@ -30,7 +29,6 @@ import Svg, {
 const NUM_COLUMNS = 4;
 const TILE_GAP = 8;
 
-// Shared trophy catalog — every 100 levels + 999 finale unlocks strictly on completion
 export const TROPHIES = [
   { id: 'first', icon: '💧', accent: '#38BDF8', title: 'First Pour', desc: 'Clear Level 1', req: (ctx) => ctx.completedSet.has(1) || ctx.stats.totalWins >= 1 },
   { id: 'ten', icon: '🧪', accent: '#34D399', title: 'Lab Apprentice', desc: 'Clear Level 10', req: (ctx) => ctx.completedSet.has(10) },
@@ -115,7 +113,6 @@ const LevelTile = memo(function LevelTile({
   );
 });
 
-// Original animated bioluminescent wallpaper (drifting aurora ribbons + rising bubbles)
 function PrismLabBackdrop({ width, height }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const driftA = useRef(new Animated.Value(0)).current;
@@ -187,7 +184,6 @@ function PrismLabBackdrop({ width, height }) {
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {/* Base midnight ocean gradient + subtle geometric lab grid */}
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id={bgGradId} x1="0" y1="0" x2="0.4" y2="1">
@@ -209,7 +205,6 @@ function PrismLabBackdrop({ width, height }) {
 
         <Rect x="0" y="0" width={width} height={height} fill={`url(#${bgGradId})`} />
 
-        {/* Subtle minimalist dot matrix */}
         {Array.from({ length: 11 }, (_, r) =>
           Array.from({ length: 7 }, (_, c) => (
             <Circle
@@ -223,12 +218,10 @@ function PrismLabBackdrop({ width, height }) {
           ))
         )}
 
-        {/* Ambient bioluminescent halos */}
         <Circle cx={width * 0.2} cy={height * 0.24} r={width * 0.52} fill={`url(#${orbCyanId})`} />
         <Circle cx={width * 0.84} cy={height * 0.62} r={width * 0.56} fill={`url(#${orbEmerId})`} />
       </Svg>
 
-      {/* Slowly drifting translucent prism light ribbons */}
       <Animated.View
         style={{
           position: 'absolute',
@@ -278,7 +271,6 @@ function PrismLabBackdrop({ width, height }) {
         }}
       />
 
-      {/* Rising translucent lab bubbles */}
       {BUBBLES.map((b, i) => {
         const anim = bubbleAnims[i];
         return (
@@ -320,7 +312,6 @@ function PrismLabBackdrop({ width, height }) {
   );
 }
 
-// Original centerpiece: 3 sleek fanned glass cylinders with animated orbit ring
 function PrismTrioEmblem({ size }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const bob = useRef(new Animated.Value(0)).current;
@@ -366,7 +357,6 @@ function PrismTrioEmblem({ size }) {
 
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {/* Slow rotating geometric orbital ring */}
       <Animated.View
         pointerEvents="none"
         style={{
@@ -414,7 +404,6 @@ function PrismTrioEmblem({ size }) {
         />
       </Animated.View>
 
-      {/* Fanned laboratory cylinders */}
       <Animated.View style={{ width: size * 0.9, height: size * 0.88, transform: [{ translateY: bob }] }}>
         <Svg width="100%" height="100%" viewBox="0 0 240 230">
           <Defs>
@@ -434,11 +423,9 @@ function PrismTrioEmblem({ size }) {
             </LinearGradient>
           </Defs>
 
-          {/* Floating glass platform shadow */}
           <Ellipse cx="120" cy="202" rx="92" ry="11" fill="#020B14" fillOpacity={0.65} />
           <Ellipse cx="120" cy="200" rx="84" ry="8" fill="none" stroke="#22D3EE" strokeOpacity={0.45} strokeWidth={1.6} />
 
-          {/* Left cylinder (tilted -11 deg) */}
           <G transform="rotate(-11 61 124)">
             <Rect x="38" y="48" width="46" height="132" rx="23" fill="#0A2238" fillOpacity={0.65} />
             <G clipPath={`url(#${clipL})`}>
@@ -450,7 +437,6 @@ function PrismTrioEmblem({ size }) {
             <Ellipse cx="61" cy="48" rx="23" ry="5.5" fill="#FFFFFF" fillOpacity={0.1} stroke="#CFFAFE" strokeOpacity={0.9} strokeWidth={2} />
           </G>
 
-          {/* Right cylinder (tilted +11 deg) */}
           <G transform="rotate(11 179 124)">
             <Rect x="156" y="54" width="46" height="126" rx="23" fill="#0A2238" fillOpacity={0.65} />
             <G clipPath={`url(#${clipR})`}>
@@ -464,7 +450,6 @@ function PrismTrioEmblem({ size }) {
             <Ellipse cx="179" cy="54" rx="23" ry="5.5" fill="#FFFFFF" fillOpacity={0.1} stroke="#CFFAFE" strokeOpacity={0.9} strokeWidth={2} />
           </G>
 
-          {/* Center tall hero cylinder */}
           <G>
             <Rect x="97" y="26" width="46" height="156" rx="23" fill="#081C2E" fillOpacity={0.7} />
             <G clipPath={`url(#${clipC})`}>
@@ -494,6 +479,7 @@ export default function HomeScreen({
   coins,
   nextMode = 'water',
   nextVesselCount = 4,
+  nextCapacity = 4,
   soundEnabled,
   stats,
   onStartLevel,
@@ -637,10 +623,8 @@ export default function HomeScreen({
 
   return (
     <View style={styles.root}>
-      {/* Custom Animated Bioluminescent Prism Wallpaper */}
       <PrismLabBackdrop width={width} height={height} />
 
-      {/* Top Minimal Header */}
       <View style={[styles.topBar, { paddingTop: Math.max(10, insets.top + 8) }]}>
         <Pressable style={styles.coinChip} onPress={() => setShowCoinInfo(true)}>
           <Ionicons name="sparkles" size={14} color="#FBBF24" />
@@ -676,10 +660,8 @@ export default function HomeScreen({
         </View>
       </View>
 
-      {/* Main Home Hub */}
       {activeTab === 'home' && (
         <View style={styles.homeStage}>
-          {/* Title Block */}
           <View style={styles.brandWrap}>
             <Text style={styles.brandTitle}>MAGIC SORT</Text>
             <View style={styles.brandBadge}>
@@ -687,18 +669,15 @@ export default function HomeScreen({
             </View>
           </View>
 
-          {/* Animated Prism Cylinder Centerpiece */}
           <View style={styles.emblemWrap}>
             <PrismTrioEmblem size={emblemSize} />
           </View>
 
-          {/* Original Animated Level Launch Bar */}
           <View style={[styles.launchArea, { width: barWidth }]}>
             <Pressable
               onPress={onStartLevel}
               style={({ pressed }) => [styles.levelDock, pressed && styles.dockPressed]}
             >
-              {/* Diagonal shimmer beam sweeping smoothly across the dock */}
               <Animated.View
                 pointerEvents="none"
                 style={[
@@ -740,6 +719,10 @@ export default function HomeScreen({
                       <Ionicons name="flask-outline" size={11} color="#34D399" />
                       <Text style={styles.metaPillText}>{nextVesselCount} VESSELS</Text>
                     </View>
+                    <View style={styles.metaPill}>
+                      <Ionicons name="layers-outline" size={11} color="#FBBF24" />
+                      <Text style={styles.metaPillText}>{nextCapacity} SLOTS</Text>
+                    </View>
                   </View>
                 </View>
 
@@ -750,7 +733,6 @@ export default function HomeScreen({
                 </Animated.View>
               </View>
 
-              {/* Progress Track across all 999 levels */}
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${Math.max(progressRatio * 100, 1)}%` }]} />
               </View>
@@ -759,7 +741,6 @@ export default function HomeScreen({
               </Text>
             </Pressable>
 
-            {/* Secondary action row: Random Challenge + Quick Stats */}
             <View style={styles.subActionRow}>
               <Pressable
                 style={({ pressed }) => [styles.randomBtn, pressed && styles.dockPressed]}
@@ -781,7 +762,6 @@ export default function HomeScreen({
         </View>
       )}
 
-      {/* Levels Picker Tab — Virtualized 1..999 Grid */}
       {activeTab === 'levels' && (
         <View style={styles.overlayPanel}>
           <Text style={styles.panelTitle}>Level Map</Text>
@@ -834,7 +814,6 @@ export default function HomeScreen({
         </View>
       )}
 
-      {/* Trophies Tab — Milestone trophy every 100 levels + 999 Grand Trophy */}
       {activeTab === 'trophies' && (
         <View style={styles.overlayPanel}>
           <Text style={styles.panelTitle}>Trophy Cabinet</Text>
@@ -905,7 +884,6 @@ export default function HomeScreen({
         </View>
       )}
 
-      {/* Floating Modern Glass Pill Bottom Nav */}
       <View style={[styles.navOuter, { paddingBottom: Math.max(10, insets.bottom + 6) }]}>
         <View style={styles.navPill}>
           <Pressable
@@ -952,7 +930,6 @@ export default function HomeScreen({
         </View>
       </View>
 
-      {/* Coins Info Modal */}
       <Modal transparent visible={showCoinInfo} animationType="fade">
         <Pressable style={styles.coinModalBackdrop} onPress={() => setShowCoinInfo(false)}>
           <View style={styles.coinModalCard}>
@@ -1117,6 +1094,7 @@ const styles = StyleSheet.create({
   },
   dockMetaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
     marginTop: 2,
