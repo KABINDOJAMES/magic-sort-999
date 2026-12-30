@@ -663,7 +663,7 @@ export default function HomeScreen({
       {activeTab === 'home' && (
         <View style={styles.homeStage}>
           <View style={styles.brandWrap}>
-            <Text style={styles.brandTitle}>MAGIC SORT</Text>
+            <Text style={styles.brandTitle}>Liquid & Marble Sort</Text>
             <View style={styles.brandBadge}>
               <Text style={styles.brandBadgeText}>CHAMPION EDITION</Text>
             </View>

@@ -1,5 +1,5 @@
 {
-  "name": "magic-sort",
+  "name": "marblesort",
   "version": "1.0.4",
   "main": "index.js",
   "dependencies": {

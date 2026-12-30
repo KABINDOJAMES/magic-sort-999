@@ -750,7 +750,7 @@ function GrandFinaleModal({
             WHOORAY!
           </Animated.Text>
           <Text style={styles.finaleSub}>
-            You finished all 999 levels of Magic Sort 2027!
+            You finished all 999 levels of Liquid & Marble Sort!
           </Text>
 
           <View style={styles.finaleStatRow}>
@@ -1699,7 +1699,7 @@ export default function App() {
                 <Ionicons key={s} name="star" size={26} color="#FACC15" />
               ))}
             </View>
-            <Text style={styles.modalTitle}>Enjoying Magic Sort 999?</Text>
+            <Text style={styles.modalTitle}>Enjoying Liquid & Marble Sort?</Text>
             <Text style={styles.modalSubtitle}>
               Your quick rating on Google Play helps us keep crafting more free puzzles and themes!
             </Text>

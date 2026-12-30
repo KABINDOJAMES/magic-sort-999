@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Magic Sort 2027",
-    "slug": "magic-sort",
+    "name": "Liquid & Marble Sort",
+    "slug": "liquidmarblesort",
     "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -10,7 +10,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.anotech.magicsort",
+      "package": "com.anotech.marblesort",
       "versionCode": 4,
       "permissions": [
         "VIBRATE",

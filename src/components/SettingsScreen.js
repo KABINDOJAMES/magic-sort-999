@@ -63,14 +63,14 @@ export default function SettingsScreen({
       await Linking.openURL(canOpen ? marketUrl : playStoreUrl);
       onRated?.();
     } catch {
-      Alert.alert('Rate Magic Sort', 'Thank you for supporting Magic Sort 999!');
+      Alert.alert('Rate Liquid & Marble Sort', 'Thank you for supporting Liquid & Marble Sort!');
     }
   };
 
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `I cleared ${completedCount}/${maxLevel} levels in Magic Sort offline! Can you beat Level ${highestLevel}?\n${playStoreUrl}`,
+        message: `I cleared ${completedCount}/${maxLevel} levels in Liquid & Marble Sort offline! Can you beat Level ${highestLevel}?\n${playStoreUrl}`,
       });
     } catch {
       // Cancelled by user
