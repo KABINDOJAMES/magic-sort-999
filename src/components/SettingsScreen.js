@@ -198,7 +198,7 @@ export default function SettingsScreen({
         </View>
 
         {/* Dev-only quick jump helper (automatically stripped from production builds) */}
-        {/* {__DEV__ && (
+        {__DEV__ && (
           <>
             <Text style={styles.sectionHeader}>DEV TOOLS (DEBUG ONLY)</Text>
             <View style={styles.card}>
@@ -228,7 +228,7 @@ export default function SettingsScreen({
               </View>
             </View>
           </>
-        )} */}
+        )} 
 
         {/* Support & Legal Links */}
         <Text style={styles.sectionHeader}>SUPPORT & LEGAL</Text>

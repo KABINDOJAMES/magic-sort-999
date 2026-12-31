@@ -1020,9 +1020,9 @@ export default function App() {
   }, [showFailModal, screen, failCountdown, currentLevel, isChallengeMode, challengeSeed, loadLevel]);
 
   const layout = useMemo(
-    () => computeBoardLayout(vessels.length, boardSize.width, boardSize.height),
-    [vessels.length, boardSize.width, boardSize.height]
-  );
+  () => computeBoardLayout(vessels.length, boardSize.width, boardSize.height, capacity),
+  [vessels.length, boardSize.width, boardSize.height, capacity]
+);
 
   const nextPreviewSpec = useMemo(() => getVesselCountForState(currentLevel), [currentLevel]);
 

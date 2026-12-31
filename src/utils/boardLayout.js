@@ -1,8 +1,16 @@
 // src/utils/boardLayout.js
-export function computeBoardLayout(tubeCount, boardWidth, boardHeight) {
+export function computeBoardLayout(tubeCount, boardWidth, boardHeight, capacity = 4) {
   if (!tubeCount || boardWidth <= 0 || boardHeight <= 0) {
     return { rows: 1, cols: 1, vesselW: 52, vesselH: 132, liftAmount: 24, positions: [] };
   }
+
+  const safeCap = Math.max(3, Math.min(8, Number(capacity) || 4));
+
+  // Scale aspect ratio with capacity so 5–8 slot vessels grow taller
+  // instead of compressing balls/liquids inside a 4-slot silhouette.
+  // 3 -> 2.15 | 4 -> 2.55 | 5 -> 3.00 | 6 -> 3.45 | 7 -> 3.90 | 8 -> 4.35
+  const idealRatio = Math.max(2.15, 2.55 + (safeCap - 4) * 0.45);
+  const minRatio = Math.max(1.75, 1.9 + (safeCap - 4) * 0.32);
 
   const staggered = tubeCount >= 10;
   const colGap = tubeCount >= 24 ? 5 : tubeCount >= 16 ? 6 : tubeCount >= 10 ? 8 : 16;
@@ -15,7 +23,6 @@ export function computeBoardLayout(tubeCount, boardWidth, boardHeight) {
   const usableH = Math.max(80, boardHeight - topPad - bottomPad);
 
   const maxRows = Math.min(tubeCount, boardWidth > boardHeight ? 4 : 6);
-  const idealRatio = 2.55;
   const maxVesselW = tubeCount <= 5 ? 68 : tubeCount <= 9 ? 58 : 52;
   const staggerFactor = staggered ? 0.42 : 0;
 
@@ -31,12 +38,21 @@ export function computeBoardLayout(tubeCount, boardWidth, boardHeight) {
     let h = w * idealRatio;
     if (h > maxH) {
       h = maxH;
-      w = Math.min(maxVesselW, maxW, h / 1.9);
+      w = Math.min(maxVesselW, maxW, h / minRatio);
     }
 
-    const area = w * h;
-    if (!best || area > best.area) {
-      best = { rows, cols, vesselW: Math.max(24, w), vesselH: Math.max(52, h), area };
+    // Score by effective single-slot size (diameter of a ball / height of one liquid band)
+    const slotH = h / safeCap;
+    const score = Math.min(w * 0.85, slotH);
+
+    if (!best || score > best.score) {
+      best = {
+        rows,
+        cols,
+        vesselW: Math.max(24, w),
+        vesselH: Math.max(52, h),
+        score,
+      };
     }
   }
 
